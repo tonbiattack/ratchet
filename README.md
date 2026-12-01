@@ -187,6 +187,7 @@ allow (no rules matched) [dry-run — command not executed]
 
 - **Full Guide & Internals:** [docs/GUIDE.md](docs/GUIDE.md) — rule keys, all lint codes, `.ratchet/models.yaml`, hook latency benchmarks, shell parsing, and freshness detection.
 - **Rule Format Specification:** [docs/SKILL-FORMAT.md](docs/SKILL-FORMAT.md)
+- **Adoption evaluation (Japanese, Issue #1):** [docs/ADOPTION.ja.md](docs/ADOPTION.ja.md) — Windows/DSH measurements and adoption gates
 - **Code Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ```sh
