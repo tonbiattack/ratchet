@@ -25,7 +25,7 @@
 | 評価リポジトリ | `%TEMP%` 配下の使い捨て Git リポジトリ。実環境は未変更 |
 
 - レイテンシ: 各コマンドを 100 回実行し、中央値・平均・p95 を算出。ウォームキャッシュ、プロセス起動込み。
-- 検出精度: 78 ケースのコーパス（制御 5、基本 17、シェル書込み 2、誤検知プローブ 9、Windows 13、Windows 書込み 3、Windows 読取り 2、回避 11）を `ratchet try` のドライランで評価。
+- 検出精度: 62 ケースのコーパス（制御 5、基本 17、シェル書込み 2、誤検知プローブ 9、Windows 13、Windows 書込み 3、Windows 読取り 2、回避 11）を `ratchet try` のドライランで評価。
 - ルール: `AGENTS.md` に 8 ルール（pnpm 限定、`.env` 読み書き禁止、`--no-verify` 禁止、force push 禁止、main への push 禁止、破壊的削除禁止、lockfile 書込み禁止）を定義。
 - セットアップ: 新規リポジトリで `ratchet setup --level shadow --harness claude --yes` と `ratchet init` を実行し、所要時間・生成ルール数・書込み先を計測。
 
@@ -34,13 +34,13 @@
 | 項目 | 内容 |
 |---|---|
 | ライセンス | MIT |
-| 公開 | 2026-11-28（評価時点で約 4 日） |
+| 公開 | 2026-11-28（評価時点で約 3 日） |
 | スター / フォーク | 251 / 12 |
 | 最新リリース | v0.1.2（2026-12-01） |
 | 対応ハーネス | Claude Code, Antigravity, Codex, Cursor, Gemini, Amp, Copilot, OpenCode, Windsurf |
 | DSH | **非対応**（アダプターなし） |
 | Windows | **非対応**（`docs/GUIDE.md` に "Not built: ... native Windows support" と明記） |
-| 日本語 guidance | ルール検出は未対応。PR #7「Detect rules in Japanese guidance」が未マージ |
+| 日本語 guidance | ルール検出は未対応。上流 PR #7「Detect rules in Japanese guidance」が未マージ |
 | 実装 | Rust。フックは単一バイナリを起動する方式で、常駐プロセス・デーモンなし |
 
 上流は活発だが、コントリビューターは実質 1 名（itsthecsguy 15 commits、他 2 名が各 1）。ハーネスごとのアダプターを抱える構造なので、追随コストは今後のバージョンで増える可能性がある。
@@ -81,7 +81,7 @@ Ratchet は「人間の承認」や「OS の権限」を置き換えるもので
 | `init`（`package.json` + pnpm lockfile あり） | 95 ms | `checks.yaml`（10 ルール）、Claude フック 7 handlers | git-hygiene / package-manager / ts-hygiene の 3 パック |
 | 対象リポジトリで `setup --dry-run` | 224 ms | なし | 5 新規（計 10）ルール、42 fixtures、16 commits の監査で 1 hit |
 
-重要なのは、**`setup` / `init` は日本語の `AGENTS.md` の文章からルールを作らない**こと。日本語の 7 箇条を書いた `AGENTS.md` でも、ツールチェーンが無ければ git-hygiene の 4 ルールだけが入った。ルールは「スターターパック」か、人間が書く ` ```rule ` ブロックが正であり、自然言語からの導出は期待できない。
+重要なのは、**`setup` / `init` は日本語の `AGENTS.md` の文章からルールを作らない**こと。日本語の 6 箇条を書いた `AGENTS.md` でも、ツールチェーンが無ければ git-hygiene の 4 ルールだけが入った。ルールは「スターターパック」か、人間が書く ` ```rule ` ブロックが正であり、自然言語からの導出は期待できない。
 
 英語と日本語の差は `lint` で明確に出た。
 
@@ -91,7 +91,7 @@ Ratchet は「人間の承認」や「OS の権限」を置き換えるもので
 | 同じ内容の日本語 `AGENTS.md` | **0 件** | 0 |
 | 日本語の実運用 `AGENTS.md`（約 7,900 tokens） | **0 件** | 0 |
 
-W102 の絶対語リストが `never` / `always` / `must` / `do not` / `required` の英語のみなので、日本語の「禁止」「必ず」は検出されない。PR #7 がマージされるまでは、日本語 guidance だけのリポジトリでは「ルールを書いたつもりで書けていない」状態になる。**英語の ` ```rule ` ブロックを併記する**のが現実的。
+W102 の絶対語リストが `never` / `always` / `must` / `do not` / `required` の英語のみなので、日本語の「禁止」「必ず」は検出されない。上流 PR #7 がマージされるまでは、日本語 guidance だけのリポジトリでは「ルールを書いたつもりで書けていない」状態になる。**英語の ` ```rule ` ブロックを併記する**のが現実的。
 
 ### 誤検知（9 ケース中 3 件）
 
@@ -150,7 +150,7 @@ Windows 向けルールを足すことは可能だが、次の順序で書く必
 
 | 経路 | 内容 | 工数 | 評価 |
 |---|---|---:|---|
-| A. `@deepseek-ai/dsh-hooks-claude-code` ブリッジ | 既存の Claude フック設定を DSH の interception point で実行 | 小 | **そのままでは不可**。ブリッジは shell-form の `command` 文字列のみ対応で、Ratchet が Windows で書く `command` + `args` 配列の `args` を無視する。ツール名も DSH の `bash` をそのまま渡すため、`Bash` を期待する Claude アダプターと一致しない。設定はプロセス単位で、セッションごとの cwd 追従もしない |
+| A. `@deepseek-ai/dsh-hooks-claude-code` ブリッジ | 既存の Claude フック設定を DSH の interception point で実行 | 小 | **そのままでは不可**。ブリッジは shell-form の `command` 文字列のみ対応で、Ratchet が Windows で書く `command` + `args` 配列の `args` を無視する。ツール名も DSH の `bash` / `pwsh` をそのまま渡すため、`Bash` を期待する Claude アダプターと一致しない。設定の探索はプロセス単位（`configPath` を 1 つ読むだけ）で、セッションごとの設定切替はできない |
 | B. DSH ネイティブプラグイン | `tools/pre-execute` で `ratchet hook tool.execute.before --harness opencode` を spawn し、`{tool, args, cwd}` を渡す。`pwsh` は `bash` に正規化。`deny` を `PreToolDecision.deny` に変換 | **約 50〜80 行の TS** + テスト + 配布 | **推奨**。Rust 側の変更不要。OpenCode アダプターが `bash` / `write` / `edit` / `read` を受けるので、ツール名の対応がほぼそのまま使える。`--stamp` は省略可（キャッシュ無効化のためだけ） |
 | C. bash ラッパーのみ | `bash` ツールだけをラップ | 最小 | 書込み・読取り・`pwsh` を守れない。採用しない |
 
@@ -222,7 +222,7 @@ git init -q
 
 - レイテンシは 1 台の Windows 11 での実測。Linux の上流公表値（hook 1.79 ms）とは条件が異なる。
 - `ask` レベルは試していない。Claude Code / Cursor の対話 UI が必要。
-- 誤検知・見逃しは 78 ケースの合成コーパス。実際のエージェントセッション（`ratchet audit`）での誤検知率は測っていない。
+- 誤検知・見逃しは 62 ケースの合成コーパス。実際のエージェントセッション（`ratchet audit`）での誤検知率は測っていない。
 - OS のサンドボックス（AppContainer、WDAC 等）やバックアップ（restic 等）とは比較していない。NTFS/UAC の一般的な性質のみ。
 - DSH プラグインは実装していない。API と既存アダプターの調査に基づく概算で、実際の `dsh plugin add` からの動作確認は #3 で行う。
 - 上流の star 数・コントリビューター数は評価時点の値。プロジェクトの持続性を保証しない。
